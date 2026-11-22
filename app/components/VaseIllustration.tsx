@@ -491,6 +491,63 @@ function renderVasePattern(pattern: VasePattern, accent: string) {
           opacity="0.92"
         />
       );
+    case "ribbed":
+      return (
+        <g fill="none" stroke={accent} strokeWidth="1.4" opacity="0.55">
+          <line x1="65" y1="145" x2="115" y2="145" />
+          <line x1="65" y1="154" x2="115" y2="154" />
+          <line x1="65" y1="163" x2="115" y2="163" />
+          <line x1="65" y1="172" x2="115" y2="172" />
+          <line x1="65" y1="181" x2="115" y2="181" />
+        </g>
+      );
+    case "bottle_label":
+      return (
+        <g opacity="0.88">
+          <rect x="66" y="156" width="48" height="16" rx="3" fill={accent} />
+          <line
+            x1="72"
+            y1="162"
+            x2="108"
+            y2="162"
+            stroke="#FFFFFF"
+            strokeWidth="1.6"
+            opacity="0.7"
+          />
+          <line
+            x1="76"
+            y1="167"
+            x2="104"
+            y2="167"
+            stroke="#FFFFFF"
+            strokeWidth="1.2"
+            opacity="0.5"
+          />
+        </g>
+      );
+    case "carton_fold":
+      return (
+        <g>
+          <rect x="64" y="152" width="52" height="14" fill={accent} opacity="0.85" />
+          <line
+            x1="90"
+            y1="134"
+            x2="90"
+            y2="195"
+            stroke={accent}
+            strokeWidth="1.2"
+            opacity="0.35"
+          />
+        </g>
+      );
+    case "paint_drip":
+      return (
+        <path
+          d="M 64,136 L 116,136 L 116,149 C 110,152 108,144 103,157 C 100,165 95,152 91,148 C 86,144 82,162 77,154 C 73,147 68,151 64,147 Z"
+          fill={accent}
+          opacity="0.9"
+        />
+      );
     case "band":
     default:
       return (
@@ -556,7 +613,15 @@ function VaseIllustration({
                 ? "M 56,134 L 68,188 C 70,193 78,195 90,195 C 102,195 110,193 112,188 L 124,134 Z"
                 : shape === "hourglass"
                   ? "M 62,134 C 68,144 68,148 56,162 C 48,172 56,188 70,195 L 110,195 C 124,188 132,172 124,162 C 112,148 112,144 118,134 Z"
-                  : "M 64,134 C 60,144 48,154 50,174 C 52,188 64,195 90,195 C 116,195 128,188 130,174 C 132,154 120,144 116,134 Z";
+                  : shape === "can"
+                    ? "M 64,134 L 64,191 C 64,194 116,194 116,191 L 116,134 Z"
+                    : shape === "bottle"
+                      ? "M 65,134 L 63,148 L 63,190 C 63,194 117,194 117,190 L 117,148 L 115,134 Z"
+                      : shape === "carton"
+                        ? "M 64,134 L 64,193 L 116,193 L 116,134 Z"
+                        : shape === "mug"
+                          ? "M 63,134 L 65,186 C 66,193 114,193 115,186 L 117,134 Z"
+                          : "M 64,134 C 60,144 48,154 50,174 C 52,188 64,195 90,195 C 116,195 128,188 130,174 C 132,154 120,144 116,134 Z";
 
   const shadePath =
     shape === "faceted"
@@ -567,7 +632,9 @@ function VaseIllustration({
           ? "M 96,134 C 98,152 104,168 106,185 C 106,191 100,194 90,195 C 106,195 117,191 116,184 C 112,166 106,148 107,134 Z"
           : shape === "trumpet"
             ? "M 94,134 L 102,194 C 107,193 111,191 112,188 L 124,134 Z"
-            : "M 96,134 C 102,146 112,156 110,175 C 108,186 100,193 90,195 C 116,195 128,188 130,174 C 132,154 120,144 116,134 Z";
+            : shape === "can" || shape === "bottle" || shape === "carton" || shape === "mug"
+              ? "M 96,134 L 96,193 L 115,192 L 116,134 Z"
+              : "M 96,134 C 102,146 112,156 110,175 C 108,186 100,193 90,195 C 116,195 128,188 130,174 C 132,154 120,144 116,134 Z";
   const stems = buildBouquetSpecs(resolvedItems, monthIndex);
   const swayDelay = `${(monthIndex % 5) * 0.55}s`;
 
@@ -757,6 +824,15 @@ function VaseIllustration({
           <path d="M 62,140 C 46,142 46,160 63,162" />
           <path d="M 118,140 C 134,142 134,160 117,162" />
         </g>
+      )}
+      {shape === "mug" && (
+        <path
+          d="M 116,144 C 132,144 132,174 115,174"
+          fill="none"
+          stroke={vase.rim}
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
       )}
       {shape === "faceted" && (
         <g fill="none" stroke={vase.highlight} strokeWidth="1.3" opacity="0.55">

@@ -15,6 +15,7 @@ import VaseIllustration from "./VaseIllustration";
 
 const RARITY_BADGE: Record<VaseRarity, string> = {
   Starter: "bg-[#EFE6D8] text-[#6E5C51]",
+  Junk: "bg-[#E7E3DC] text-[#665E54]",
   Common: "bg-[#E4EDE4] text-[#4C6B50]",
   Uncommon: "bg-[#DCEAF5] text-[#3B6A8E]",
   Rare: "bg-[#EDE6F7] text-[#684C94]",
@@ -97,7 +98,7 @@ export default function VaseBoutiqueView({
               }`}
             >
               Earn Vase Shards from co-op watering (+1) and 7-day streaks (+5).
-              Common = 2, Uncommon = 3, Rare = 4, Epic/Mythic = 5 Shards.
+              Junk = 1, Common = 2, Uncommon = 3, Rare = 4, Epic/Mythic = 5 Shards.
             </p>
           </div>
         </div>

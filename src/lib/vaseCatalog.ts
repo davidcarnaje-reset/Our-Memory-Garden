@@ -1,12 +1,20 @@
 export type VaseTheme =
   | "Starter"
+  | "Upcycled & Junk"
   | "Botanical & Pastel Ceramics"
   | "Artisan & Hand-Painted"
   | "Stained Glass & Crystal"
   | "Celestial & Enchanted"
   | "Royal & Kintsugi";
 
-export type VaseRarity = "Starter" | "Common" | "Uncommon" | "Rare" | "Epic" | "Mythic";
+export type VaseRarity =
+  | "Starter"
+  | "Junk"
+  | "Common"
+  | "Uncommon"
+  | "Rare"
+  | "Epic"
+  | "Mythic";
 
 export type VasePattern =
   | "band"
@@ -25,7 +33,11 @@ export type VasePattern =
   | "hearts"
   | "diamonds"
   | "wavy_stripes"
-  | "twotone";
+  | "twotone"
+  | "ribbed"
+  | "bottle_label"
+  | "carton_fold"
+  | "paint_drip";
 
 export type VaseShape =
   | "classic"
@@ -35,7 +47,11 @@ export type VaseShape =
   | "lantern"
   | "slender"
   | "trumpet"
-  | "hourglass";
+  | "hourglass"
+  | "can"
+  | "bottle"
+  | "carton"
+  | "mug";
 
 export interface VaseCatalogItem {
   code: string;
@@ -59,6 +75,8 @@ export const SHARD_COST = 5;
 
 export function getVaseShardCost(rarity: VaseRarity): number {
   switch (rarity) {
+    case "Junk":
+      return 1;
     case "Common":
       return 2;
     case "Uncommon":
@@ -88,6 +106,7 @@ export const STARTER_VASE: VaseCatalogItem = {
 };
 
 export const VASE_THEMES: Exclude<VaseTheme, "Starter">[] = [
+  "Upcycled & Junk",
   "Botanical & Pastel Ceramics",
   "Artisan & Hand-Painted",
   "Stained Glass & Crystal",
@@ -96,6 +115,99 @@ export const VASE_THEMES: Exclude<VaseTheme, "Starter">[] = [
 ];
 
 export const SPECIAL_VASES: VaseCatalogItem[] = [
+  // 0. Upcycled & Junk (6 vases - 1 Shard each!)
+  {
+    code: "junk_tin_can",
+    name: "Ribbed Tin Can",
+    theme: "Upcycled & Junk",
+    rarity: "Junk",
+    description: "An upcycled soup tin can—quirky, scrappy, and surprisingly charming!",
+    body: "#C6CCD2",
+    gradientTo: "#9AA2AA",
+    shade: "#7D858E",
+    rim: "#DCE1E6",
+    highlight: "#FFFFFF",
+    accent: "#6E7680",
+    pattern: "ribbed",
+    shape: "can",
+  },
+  {
+    code: "junk_plastic_bottle",
+    name: "Cut Plastic Bottle",
+    theme: "Upcycled & Junk",
+    rarity: "Junk",
+    description: "A recycled soda bottle cut in half for emergency flower duty.",
+    body: "#B8E3F7",
+    gradientTo: "#85C7E8",
+    shade: "#5EA6CC",
+    rim: "#D9F2FC",
+    highlight: "#FFFFFF",
+    accent: "#E36868",
+    pattern: "bottle_label",
+    shape: "bottle",
+    isGlass: true,
+  },
+  {
+    code: "junk_milk_carton",
+    name: "Milk Carton",
+    theme: "Upcycled & Junk",
+    rarity: "Junk",
+    description: "A rinsed-out breakfast milk carton turned cozy flower pot.",
+    body: "#F4F6F9",
+    gradientTo: "#DCE4EE",
+    shade: "#B9C7D8",
+    rim: "#74A8D8",
+    highlight: "#FFFFFF",
+    accent: "#659AD2",
+    pattern: "carton_fold",
+    shape: "carton",
+  },
+  {
+    code: "junk_pickle_jar",
+    name: "Old Pickle Jar",
+    theme: "Upcycled & Junk",
+    rarity: "Junk",
+    description: "A clear glass jam & pickle jar with rustic screw-top ridges.",
+    body: "#D9EFE8",
+    gradientTo: "#ABD4C8",
+    shade: "#7FB2A4",
+    rim: "#C49A6C",
+    highlight: "#FFFFFF",
+    accent: "#F5F2EB",
+    pattern: "bottle_label",
+    shape: "bottle",
+    isGlass: true,
+  },
+  {
+    code: "junk_coffee_mug",
+    name: "Chipped Coffee Mug",
+    theme: "Upcycled & Junk",
+    rarity: "Junk",
+    description: "Your favorite old morning mug repurposed for tiny blooms.",
+    body: "#F2E6D8",
+    gradientTo: "#DFCBB5",
+    shade: "#C4AD94",
+    rim: "#FAF2E8",
+    highlight: "#FFFFFF",
+    accent: "#C87A65",
+    pattern: "band",
+    shape: "mug",
+  },
+  {
+    code: "junk_paint_can",
+    name: "Leftover Paint Can",
+    theme: "Upcycled & Junk",
+    rarity: "Junk",
+    description: "A studio tin can with colorful pastel paint drips down the side.",
+    body: "#CFD4D9",
+    gradientTo: "#A6AEB6",
+    shade: "#858E96",
+    rim: "#E2E6EA",
+    highlight: "#FFFFFF",
+    accent: "#E88CA5",
+    pattern: "paint_drip",
+    shape: "can",
+  },
   // 1. Botanical & Pastel Ceramics (10)
   {
     code: "bot_sage_speckled",
