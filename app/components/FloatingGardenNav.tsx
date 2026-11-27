@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Camera, LayoutGrid, Shuffle, Store, Trees } from "lucide-react";
 
 export type NavDestination = "shelf" | "garden" | "daily" | "boutique" | "random";
@@ -65,11 +65,24 @@ export default function FloatingGardenNav({
   onSelect,
 }: FloatingGardenNavProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [dragState, setDragState] = useState<{
+  const pillRef = useRef<HTMLSpanElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const dragMetaRef = useRef<{
+    active: boolean;
     startX: number;
     moved: boolean;
-    pillIndexFloat: number;
-  } | null>(null);
+    left: number;
+    width: number;
+    latestFloat: number;
+  }>({
+    active: false,
+    startX: 0,
+    moved: false,
+    left: 0,
+    width: 1,
+    latestFloat: 0,
+  });
 
   const activeId: NavDestination = isSpotlightOpen ? "random" : activeView;
   const activeIndex = Math.max(
@@ -77,49 +90,85 @@ export default function FloatingGardenNav({
     NAV_ITEMS.findIndex((item) => item.id === activeId)
   );
 
-  const displayedIndexFloat = dragState ? dragState.pillIndexFloat : activeIndex;
-  const hoveredIndex = Math.max(
-    0,
-    Math.min(NAV_ITEMS.length - 1, Math.round(displayedIndexFloat))
-  );
+  // Only triggers a React re-render when the discrete hovered tab (0..4) changes
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const effectiveActiveIndex = hoveredIndex ?? activeIndex;
 
-  function computeIndexFromClientX(clientX: number): number {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0) return activeIndex;
-    const itemWidth = rect.width / NAV_ITEMS.length;
-    const raw = (clientX - rect.left - itemWidth / 2) / itemWidth;
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  function computeIndexFloat(clientX: number, left: number, width: number): number {
+    if (width <= 0) return activeIndex;
+    const itemWidth = width / NAV_ITEMS.length;
+    const raw = (clientX - left - itemWidth / 2) / itemWidth;
     return Math.max(0, Math.min(NAV_ITEMS.length - 1, raw));
   }
 
+  function applyPillTransform(indexFloat: number, isDragging: boolean) {
+    const pill = pillRef.current;
+    if (!pill) return;
+    pill.style.transition = isDragging
+      ? "none"
+      : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)";
+    pill.style.transform = `translate3d(${indexFloat * 100}%, 0, 0) scale(${
+      isDragging ? 1.05 : 1
+    })`;
+  }
+
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    setDragState({
+    dragMetaRef.current = {
+      active: true,
       startX: e.clientX,
       moved: false,
-      pillIndexFloat: activeIndex,
-    });
+      left: rect.left,
+      width: rect.width,
+      latestFloat: activeIndex,
+    };
   }
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (!dragState) return;
-    const dx = Math.abs(e.clientX - dragState.startX);
-    const moved = dragState.moved || dx > 6;
-    if (!moved) return;
+    const meta = dragMetaRef.current;
+    if (!meta.active) return;
 
-    setDragState({
-      startX: dragState.startX,
-      moved: true,
-      pillIndexFloat: computeIndexFromClientX(e.clientX),
+    if (!meta.moved && Math.abs(e.clientX - meta.startX) <= 5) {
+      return;
+    }
+
+    meta.moved = true;
+    const nextFloat = computeIndexFloat(e.clientX, meta.left, meta.width);
+    meta.latestFloat = nextFloat;
+
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      applyPillTransform(meta.latestFloat, true);
     });
+
+    const discrete = Math.round(nextFloat);
+    setHoveredIndex((prev) => (prev === discrete ? prev : discrete));
   }
 
   function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    if (!dragState) return;
-    const wasDrag = dragState.moved;
-    const targetIdx = wasDrag
-      ? Math.round(dragState.pillIndexFloat)
-      : Math.round(computeIndexFromClientX(e.clientX));
-    setDragState(null);
+    const meta = dragMetaRef.current;
+    if (!meta.active) return;
+    meta.active = false;
+
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    const targetIdx = meta.moved
+      ? Math.round(meta.latestFloat)
+      : Math.round(computeIndexFloat(e.clientX, meta.left, meta.width));
+
+    setHoveredIndex(null);
+    applyPillTransform(targetIdx, false);
 
     const targetItem = NAV_ITEMS[targetIdx];
     if (targetItem) {
@@ -127,15 +176,25 @@ export default function FloatingGardenNav({
     }
   }
 
+  function handlePointerCancel() {
+    dragMetaRef.current.active = false;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    setHoveredIndex(null);
+    applyPillTransform(activeIndex, false);
+  }
+
   return (
     <>
-      {/* Mobile: Draggable Liquid Glass Floating Bottom Bar */}
+      {/* Mobile: GPU-Accelerated Draggable Liquid Glass Bottom Bar */}
       <nav
         aria-label="Garden navigation"
-        className={`md:hidden fixed z-40 bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[360px] p-1.5 rounded-[2rem] border backdrop-blur-2xl transition-colors duration-300 touch-none select-none ${
+        className={`md:hidden fixed z-40 bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[360px] p-1.5 rounded-[2rem] border backdrop-blur-lg transition-colors duration-300 touch-none select-none ${
           isNight
-            ? "bg-[#1A221E]/65 border-white/15 shadow-[0_18px_46px_-10px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.18)]"
-            : "bg-white/60 border-white/80 shadow-[0_18px_46px_-10px_rgba(63,50,43,0.25),inset_0_1px_2px_rgba(255,255,255,0.95)]"
+            ? "bg-[#1A221E]/72 border-white/15 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)]"
+            : "bg-white/68 border-white/85 shadow-[0_14px_34px_-10px_rgba(63,50,43,0.22),inset_0_1px_2px_rgba(255,255,255,0.95)]"
         }`}
       >
         <div
@@ -143,31 +202,27 @@ export default function FloatingGardenNav({
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerCancel={() => setDragState(null)}
+          onPointerCancel={handlePointerCancel}
           className="relative grid grid-cols-5 items-center cursor-grab active:cursor-grabbing"
         >
-          {/* Liquid Glass Pill (follows finger live when dragging, glides smoothly on tap) */}
+          {/* Liquid Glass Pill (GPU translate3d, zero React re-renders during drag) */}
           <span
+            ref={pillRef}
             aria-hidden="true"
             style={{
-              transform: `translateX(${displayedIndexFloat * 100}%) scale(${
-                dragState?.moved ? 1.06 : 1
-              })`,
+              transform: `translate3d(${activeIndex * 100}%, 0, 0) scale(1)`,
+              transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
-            className={`absolute inset-y-0 left-0 w-1/5 rounded-[1.5rem] pointer-events-none ${
-              dragState?.moved
-                ? "transition-none"
-                : "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            } ${
+            className={`absolute inset-y-0 left-0 w-1/5 rounded-[1.5rem] pointer-events-none will-change-transform ${
               isNight
-                ? "bg-gradient-to-b from-white/25 to-white/10 border border-white/25 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.35)]"
-                : "bg-gradient-to-b from-white/95 to-white/70 border border-white shadow-[0_6px_18px_-4px_rgba(63,50,43,0.18),inset_0_1px_2px_rgba(255,255,255,1)]"
+                ? "bg-gradient-to-b from-white/25 to-white/10 border border-white/25 shadow-[0_4px_14px_-4px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.35)]"
+                : "bg-gradient-to-b from-white/95 to-white/75 border border-white shadow-[0_4px_14px_-4px_rgba(63,50,43,0.16),inset_0_1px_2px_rgba(255,255,255,1)]"
             }`}
           />
 
           {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
-            const active = idx === hoveredIndex;
+            const active = idx === effectiveActiveIndex;
             const isCenterCamera = item.id === "daily";
 
             return (
@@ -205,10 +260,10 @@ export default function FloatingGardenNav({
       {/* Desktop / Larger Screens: Docked Liquid Glass Side Rail */}
       <nav
         aria-label="Garden navigation"
-        className={`hidden md:flex fixed z-40 left-0 top-1/2 -translate-y-1/2 flex-col items-center gap-3.5 py-7 px-3.5 rounded-r-[2.25rem] border border-l-0 backdrop-blur-2xl transition-colors duration-300 ${
+        className={`hidden md:flex fixed z-40 left-0 top-1/2 -translate-y-1/2 flex-col items-center gap-3.5 py-7 px-3.5 rounded-r-[2.25rem] border border-l-0 backdrop-blur-xl transition-colors duration-300 ${
           isNight
-            ? "bg-[#1D2B22]/75 border-white/15 shadow-[12px_16px_40px_-8px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.18)]"
-            : "bg-[#5B7A5F]/80 border-white/40 shadow-[12px_16px_40px_-8px_rgba(63,50,43,0.28),inset_0_1px_2px_rgba(255,255,255,0.45)]"
+            ? "bg-[#1D2B22]/78 border-white/15 shadow-[12px_16px_40px_-8px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.18)]"
+            : "bg-[#5B7A5F]/82 border-white/40 shadow-[12px_16px_40px_-8px_rgba(63,50,43,0.28),inset_0_1px_2px_rgba(255,255,255,0.45)]"
         }`}
       >
         {NAV_ITEMS.map((item) => {
